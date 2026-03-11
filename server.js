@@ -6,10 +6,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.get("/zacks", async (req, res) => {
-  const date = req.query.date;
-  if (!date) return res.json({ error: "date required" });
-
-  const url = `https://www.zacks.com/earnings/earnings-calendar?date=${date}`;
+  const url = "https://www.zacks.com/earnings/earnings-calendar";
 
   try {
     const response = await axios.get(url, {
@@ -23,14 +20,13 @@ app.get("/zacks", async (req, res) => {
     const $ = cheerio.load(response.data);
     const tickers = [];
 
-    $("table tr td a").each((_, el) => {
-  const href = $(el).attr("href");
-  if (href && href.includes("/stock/quote/")) {
-    const symbol = href.split("/").pop();
-    if (symbol) tickers.push(symbol.trim());
-  }
-});
-
+    $("a").each((_, el) => {
+      const href = $(el).attr("href");
+      if (href && href.includes("/stock/quote/")) {
+        const symbol = href.split("/").pop();
+        if (symbol) tickers.push(symbol.trim());
+      }
+    });
 
     res.json([...new Set(tickers)]);
   } catch (err) {
