@@ -1,34 +1,35 @@
 import express from "express";
 import axios from "axios";
-import * as cheerio from "cheerio";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.get("/zacks", async (req, res) => {
-  const url = "https://www.zacks.com/earnings/earnings-calendar";
+app.get("/nasdaq", async (req, res) => {
+  const date = req.query.date;
+  if (!date) return res.json({ error: "date required" });
+
+  const url = `https://api.nasdaq.com/api/calendar/earnings?date=${date}`;
 
   try {
     const response = await axios.get(url, {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        Accept: "text/html"
+        "Accept": "application/json",
+        "Origin": "https://www.nasdaq.com",
+        "Referer": "https://www.nasdaq.com/"
       }
     });
 
-    const $ = cheerio.load(response.data);
-    const tickers = [];
+    const data = response.data;
 
-    $("a").each((_, el) => {
-      const href = $(el).attr("href");
-      if (href && href.includes("/stock/quote/")) {
-        const symbol = href.split("/").pop();
-        if (symbol) tickers.push(symbol.trim());
-      }
-    });
+    if (!data || !data.data || !data.data.rows) {
+      return res.json([]);
+    }
 
-    res.json([...new Set(tickers)]);
+    const tickers = data.data.rows.map(row => row.symbol).filter(Boolean);
+
+    res.json(tickers);
   } catch (err) {
     res.json({ error: "fetch_failed", details: err.toString() });
   }
