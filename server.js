@@ -27,7 +27,13 @@ app.get("/nasdaq", async (req, res) => {
       return res.json([]);
     }
 
-    const tickers = data.data.rows.map(row => row.symbol).filter(Boolean);
+    // 🔥 ВОТ ЭТОТ БЛОК — НОВЫЙ
+    const tickers = data.data.rows
+      .map(row => row.symbol)
+      .filter(Boolean)
+      .filter(t => /^[A-Z.]+$/.test(t))
+      .filter(t => !t.includes(" "))
+      .filter((t, i, arr) => arr.indexOf(t) === i);
 
     res.json(tickers);
   } catch (err) {
