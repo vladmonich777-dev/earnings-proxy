@@ -4,7 +4,7 @@ import axios from "axios";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// === ТВОЙ СТАРЫЙ МАРШРУТ (оставляем как есть)
+// === 1. Маршрут /nasdaq — список тикеров (оставляем)
 app.get("/nasdaq", async (req, res) => {
   const date = req.query.date;
   if (!date) return res.json({ error: "date required" });
@@ -42,7 +42,7 @@ app.get("/nasdaq", async (req, res) => {
 });
 
 
-// === ВОТ СЮДА ВСТАВЛЯЕШЬ НОВЫЙ МАРШРУТ /nasdaq-full
+// === 2. Маршрут /nasdaq-full — тикер + нормализованное время отчётности
 app.get("/nasdaq-full", async (req, res) => {
   const date = req.query.date;
   if (!date) return res.json({ error: "date required" });
@@ -62,11 +62,20 @@ app.get("/nasdaq-full", async (req, res) => {
 
     const rows = response.data?.data?.rows || [];
 
+    // Переводим время в нормальный формат
+    const convertTime = (t) => {
+      if (!t) return "TBD";
+      if (t === "time-pre-market") return "BMO";
+      if (t === "time-after-hours") return "AMC";
+      if (t === "time-intraday") return "DMT";
+      return "TBD";
+    };
+
     const clean = rows
       .filter(r => r.symbol)
       .map(r => ({
         symbol: r.symbol,
-        time: r.time || "TBD"
+        time: convertTime(r.time)
       }));
 
     res.json(clean);
@@ -76,7 +85,7 @@ app.get("/nasdaq-full", async (req, res) => {
 });
 
 
-// === ЭТО ОСТАВЛЯЕШЬ В КОНЦЕ
+// === 3. Запуск сервера
 app.listen(PORT, () => {
   console.log("Proxy running on port", PORT);
 });
