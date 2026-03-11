@@ -24,12 +24,13 @@ app.get("/zacks", async (req, res) => {
     const tickers = [];
 
     $("table tr td a").each((_, el) => {
-      const href = $(el).attr("href");
-      if (href && href.includes("/stock/quote/")) {
-        const symbol = href.split("/").pop();
-        if (symbol) tickers.push(symbol.trim());
-      }
-    });
+  const href = $(el).attr("href");
+  if (href && href.includes("/stock/quote/")) {
+    const symbol = href.split("/").pop();
+    if (symbol) tickers.push(symbol.trim());
+  }
+});
+
 
     res.json([...new Set(tickers)]);
   } catch (err) {
